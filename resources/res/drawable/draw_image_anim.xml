@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:drawable="@drawable/_draw_image_anim__0_res_0x7f070008">
+    <target
+        android:name="done"
+        android:animation="@drawable/_draw_image_anim__1_res_0x7f070009"/>
+</animated-vector>

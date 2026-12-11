@@ -1,0 +1,1046 @@
+package com.google.android.gms.measurement.internal;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.text.TextUtils;
+import androidx.collection.ArrayMap;
+import androidx.core.app.NotificationCompat;
+import com.facebook.internal.ServerProtocol;
+import com.google.android.gms.common.internal.Preconditions;
+import com.google.android.gms.common.util.CollectionUtils;
+import com.google.android.gms.common.util.Strings;
+import com.google.android.gms.internal.measurement.zzlc;
+import com.google.android.gms.internal.measurement.zzll;
+import com.google.android.gms.internal.measurement.zzlr;
+import com.google.android.gms.internal.measurement.zzlx;
+import com.google.android.gms.internal.measurement.zznb;
+import com.google.android.gms.measurement.api.AppMeasurementSdk;
+import com.google.firebase.analytics.FirebaseAnalytics;
+import com.google.firebase.messaging.Constants;
+import com.hz.main.MsgHandler;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import kotlinx.coroutines.DebugKt;
+
+/* JADX INFO: compiled from: com.google.android.gms:play-services-measurement-impl@@18.0.2 */
+/* JADX INFO: loaded from: classes2.dex */
+public final class zzhn extends zzf {
+    protected zzhm zza;
+    final zzr zzb;
+    protected boolean zzc;
+    private zzgl zzd;
+    private final Set<zzgm> zze;
+    private boolean zzf;
+    private final AtomicReference<String> zzg;
+    private final Object zzh;
+    private zzaf zzi;
+    private int zzj;
+    private final AtomicLong zzk;
+    private long zzl;
+    private int zzm;
+    private final zzkj zzn;
+
+    protected zzhn(zzfl zzflVar) {
+        super(zzflVar);
+        this.zze = new CopyOnWriteArraySet();
+        this.zzh = new Object();
+        this.zzc = true;
+        this.zzn = new zzhc(this);
+        this.zzg = new AtomicReference<>();
+        this.zzi = new zzaf(null, null);
+        this.zzj = 100;
+        this.zzl = -1L;
+        this.zzm = 100;
+        this.zzk = new AtomicLong(0L);
+        this.zzb = new zzr(zzflVar);
+    }
+
+    static /* synthetic */ void zzW(zzhn zzhnVar, zzaf zzafVar, int i, long j, boolean z, boolean z2) {
+        zzhnVar.zzg();
+        zzhnVar.zzb();
+        if (j <= zzhnVar.zzl && zzaf.zzm(zzhnVar.zzm, i)) {
+            zzhnVar.zzx.zzat().zzi().zzb("Dropped out-of-date consent setting, proposed settings", zzafVar);
+            return;
+        }
+        zzex zzexVarZzd = zzhnVar.zzx.zzd();
+        zzlc.zzb();
+        if (zzexVarZzd.zzx.zzc().zzn(null, zzdw.zzaw)) {
+            zzfl zzflVar = zzexVarZzd.zzx;
+            zzexVarZzd.zzg();
+            if (zzexVarZzd.zzh(i)) {
+                SharedPreferences.Editor editorEdit = zzexVarZzd.zzd().edit();
+                editorEdit.putString("consent_settings", zzafVar.zzd());
+                editorEdit.putInt("consent_source", i);
+                editorEdit.apply();
+                zzhnVar.zzl = j;
+                zzhnVar.zzm = i;
+                zzhnVar.zzx.zzy().zzj(z);
+                if (z2) {
+                    zzhnVar.zzx.zzy().zzv(new AtomicReference<>());
+                    return;
+                }
+                return;
+            }
+        }
+        zzhnVar.zzx.zzat().zzi().zzb("Lower precedence consent source ignored, proposed source", Integer.valueOf(i));
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public final void zzY(Boolean bool, boolean z) {
+        zzg();
+        zzb();
+        this.zzx.zzat().zzj().zzb("Setting app measurement enabled (FE)", bool);
+        this.zzx.zzd().zze(bool);
+        zzlc.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzaw) && z) {
+            zzex zzexVarZzd = this.zzx.zzd();
+            zzlc.zzb();
+            if (zzexVarZzd.zzx.zzc().zzn(null, zzdw.zzaw)) {
+                zzfl zzflVar = zzexVarZzd.zzx;
+                zzexVarZzd.zzg();
+                SharedPreferences.Editor editorEdit = zzexVarZzd.zzd().edit();
+                if (bool != null) {
+                    editorEdit.putBoolean("measurement_enabled_from_api", bool.booleanValue());
+                } else {
+                    editorEdit.remove("measurement_enabled_from_api");
+                }
+                editorEdit.apply();
+            }
+        }
+        zzlc.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzaw) && !this.zzx.zzI() && (bool == null || bool.booleanValue())) {
+            return;
+        }
+        zzZ();
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public final void zzZ() {
+        zzg();
+        String strZza = this.zzx.zzd().zzm.zza();
+        if (strZza != null) {
+            if ("unset".equals(strZza)) {
+                zzB("app", "_npa", null, this.zzx.zzax().currentTimeMillis());
+            } else {
+                zzB("app", "_npa", Long.valueOf(true != ServerProtocol.DIALOG_RETURN_SCOPES_TRUE.equals(strZza) ? 0L : 1L), this.zzx.zzax().currentTimeMillis());
+            }
+        }
+        if (!this.zzx.zzF() || !this.zzc) {
+            this.zzx.zzat().zzj().zza("Updating Scion state (FE)");
+            this.zzx.zzy().zzi();
+            return;
+        }
+        this.zzx.zzat().zzj().zza("Recording app launch after enabling measurement for the first time (FE)");
+        zzH();
+        zzlx.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzao)) {
+            this.zzx.zzh().zza.zza();
+        }
+        zzlr.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzar)) {
+            zzfa zzfaVarZzi = this.zzx.zzi();
+            Preconditions.checkNotNull(zzfaVarZzi);
+            if (zzfaVarZzi.zza.zzd().zzi.zza() <= 0) {
+                zzfaVarZzi.zza(zzfaVarZzi.zza.zzaw().getPackageName());
+            }
+        }
+        this.zzx.zzau().zzh(new zzgr(this));
+    }
+
+    final void zzA(String str, String str2, long j, Object obj) {
+        this.zzx.zzau().zzh(new zzgu(this, str, str2, obj, j));
+    }
+
+    /* JADX WARN: Code duplicated, block: B:16:0x0053 A[DONT_INVERT] */
+    /* JADX WARN: Code duplicated, block: B:17:0x0055  */
+    /* JADX WARN: Code duplicated, block: B:19:0x0066  */
+    final void zzB(String str, String str2, Object obj, long j) {
+        String str3;
+        Object obj2;
+        Preconditions.checkNotEmpty(str);
+        Preconditions.checkNotEmpty(str2);
+        zzg();
+        zzb();
+        if (FirebaseAnalytics.UserProperty.ALLOW_AD_PERSONALIZATION_SIGNALS.equals(str2)) {
+            if (obj instanceof String) {
+                String str4 = (String) obj;
+                if (!TextUtils.isEmpty(str4)) {
+                    long j2 = true != "false".equals(str4.toLowerCase(Locale.ENGLISH)) ? 0L : 1L;
+                    Long lValueOf = Long.valueOf(j2);
+                    zzew zzewVar = this.zzx.zzd().zzm;
+                    lValueOf.getClass();
+                    zzewVar.zzb(j2 == 1 ? ServerProtocol.DIALOG_RETURN_SCOPES_TRUE : "false");
+                    obj2 = lValueOf;
+                } else if (obj == null) {
+                    this.zzx.zzd().zzm.zzb("unset");
+                    obj2 = obj;
+                } else {
+                    str3 = str2;
+                    obj2 = obj;
+                }
+            } else if (obj == null) {
+                this.zzx.zzd().zzm.zzb("unset");
+                obj2 = obj;
+            } else {
+                str3 = str2;
+                obj2 = obj;
+            }
+            str3 = "_npa";
+        } else {
+            str3 = str2;
+            obj2 = obj;
+        }
+        if (!this.zzx.zzF()) {
+            this.zzx.zzat().zzk().zza("User property not set since app measurement is disabled");
+        } else if (this.zzx.zzL()) {
+            this.zzx.zzy().zzs(new zzkg(str3, j, obj2, str));
+        }
+    }
+
+    public final List<zzkg> zzC(boolean z) {
+        zzb();
+        this.zzx.zzat().zzk().zza("Getting user properties (FE)");
+        if (this.zzx.zzau().zzd()) {
+            this.zzx.zzat().zzb().zza("Cannot get all user properties from analytics worker thread");
+            return Collections.emptyList();
+        }
+        this.zzx.zzas();
+        if (zzz.zza()) {
+            this.zzx.zzat().zzb().zza("Cannot get all user properties from main thread");
+            return Collections.emptyList();
+        }
+        AtomicReference atomicReference = new AtomicReference();
+        this.zzx.zzau().zzi(atomicReference, 5000L, "get user properties", new zzgv(this, atomicReference, z));
+        List<zzkg> list = (List) atomicReference.get();
+        if (list != null) {
+            return list;
+        }
+        this.zzx.zzat().zzb().zzb("Timed out waiting for get user properties, includeInternal", Boolean.valueOf(z));
+        return Collections.emptyList();
+    }
+
+    public final String zzD() {
+        return this.zzg.get();
+    }
+
+    final void zzE(String str) {
+        this.zzg.set(str);
+    }
+
+    public final void zzF(long j) {
+        this.zzg.set(null);
+        this.zzx.zzau().zzh(new zzgw(this, j));
+    }
+
+    final void zzG(long j, boolean z) {
+        zzg();
+        zzb();
+        this.zzx.zzat().zzj().zza("Resetting analytics data (FE)");
+        zzjq zzjqVarZzh = this.zzx.zzh();
+        zzjqVarZzh.zzg();
+        zzjp zzjpVar = zzjqVarZzh.zza;
+        zzjqVarZzh.zzb.zzc();
+        boolean zZzF = this.zzx.zzF();
+        zzex zzexVarZzd = this.zzx.zzd();
+        zzexVarZzd.zzh.zzb(j);
+        if (!TextUtils.isEmpty(zzexVarZzd.zzx.zzd().zzt.zza())) {
+            zzexVarZzd.zzt.zzb(null);
+        }
+        zzlx.zzb();
+        if (zzexVarZzd.zzx.zzc().zzn(null, zzdw.zzao)) {
+            zzexVarZzd.zzo.zzb(0L);
+        }
+        if (!zzexVarZzd.zzx.zzc().zzr()) {
+            zzexVarZzd.zzj(!zZzF);
+        }
+        zzexVarZzd.zzu.zzb(null);
+        zzexVarZzd.zzv.zzb(0L);
+        zzexVarZzd.zzw.zzb(null);
+        if (z) {
+            this.zzx.zzy().zzu();
+        }
+        zzlx.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzao)) {
+            this.zzx.zzh().zza.zza();
+        }
+        this.zzc = !zZzF;
+    }
+
+    public final void zzH() {
+        zzg();
+        zzb();
+        if (this.zzx.zzL()) {
+            if (this.zzx.zzc().zzn(null, zzdw.zzab)) {
+                zzae zzaeVarZzc = this.zzx.zzc();
+                zzaeVarZzc.zzx.zzas();
+                Boolean boolZzp = zzaeVarZzc.zzp("google_analytics_deferred_deep_link_enabled");
+                if (boolZzp != null && boolZzp.booleanValue()) {
+                    this.zzx.zzat().zzj().zza("Deferred Deep Link feature enabled.");
+                    this.zzx.zzau().zzh(new Runnable(this) { // from class: com.google.android.gms.measurement.internal.zzgp
+                        private final zzhn zza;
+
+                        {
+                            this.zza = this;
+                        }
+
+                        @Override // java.lang.Runnable
+                        public final void run() {
+                            zzhn zzhnVar = this.zza;
+                            zzhnVar.zzg();
+                            if (zzhnVar.zzx.zzd().zzr.zza()) {
+                                zzhnVar.zzx.zzat().zzj().zza("Deferred Deep Link already retrieved. Not fetching again.");
+                                return;
+                            }
+                            long jZza = zzhnVar.zzx.zzd().zzs.zza();
+                            zzhnVar.zzx.zzd().zzs.zzb(1 + jZza);
+                            zzhnVar.zzx.zzc();
+                            if (jZza < 5) {
+                                zzhnVar.zzx.zzM();
+                            } else {
+                                zzhnVar.zzx.zzat().zze().zza("Permanently failed to retrieve Deferred Deep Link. Reached maximum retries.");
+                                zzhnVar.zzx.zzd().zzr.zzb(true);
+                            }
+                        }
+                    });
+                }
+            }
+            this.zzx.zzy().zzy();
+            this.zzc = false;
+            zzex zzexVarZzd = this.zzx.zzd();
+            zzexVarZzd.zzg();
+            String string = zzexVarZzd.zzd().getString("previous_os_version", null);
+            zzexVarZzd.zzx.zzz().zzv();
+            String str = Build.VERSION.RELEASE;
+            if (!TextUtils.isEmpty(str) && !str.equals(string)) {
+                SharedPreferences.Editor editorEdit = zzexVarZzd.zzd().edit();
+                editorEdit.putString("previous_os_version", str);
+                editorEdit.apply();
+            }
+            if (TextUtils.isEmpty(string)) {
+                return;
+            }
+            this.zzx.zzz().zzv();
+            if (string.equals(Build.VERSION.RELEASE)) {
+                return;
+            }
+            Bundle bundle = new Bundle();
+            bundle.putString("_po", string);
+            zzs(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, "_ou", bundle);
+        }
+    }
+
+    public final void zzI(zzgl zzglVar) {
+        zzgl zzglVar2;
+        zzg();
+        zzb();
+        if (zzglVar != null && zzglVar != (zzglVar2 = this.zzd)) {
+            Preconditions.checkState(zzglVar2 == null, "EventInterceptor already set.");
+        }
+        this.zzd = zzglVar;
+    }
+
+    public final void zzJ(zzgm zzgmVar) {
+        zzb();
+        Preconditions.checkNotNull(zzgmVar);
+        if (this.zze.add(zzgmVar)) {
+            return;
+        }
+        this.zzx.zzat().zze().zza("OnEventListener already registered");
+    }
+
+    public final void zzK(zzgm zzgmVar) {
+        zzb();
+        Preconditions.checkNotNull(zzgmVar);
+        if (this.zze.remove(zzgmVar)) {
+            return;
+        }
+        this.zzx.zzat().zze().zza("OnEventListener had not been registered");
+    }
+
+    public final int zzL(String str) {
+        Preconditions.checkNotEmpty(str);
+        this.zzx.zzc();
+        return 25;
+    }
+
+    public final void zzM(Bundle bundle) {
+        zzN(bundle, this.zzx.zzax().currentTimeMillis());
+    }
+
+    public final void zzN(Bundle bundle, long j) {
+        Preconditions.checkNotNull(bundle);
+        Bundle bundle2 = new Bundle(bundle);
+        if (!TextUtils.isEmpty(bundle2.getString("app_id"))) {
+            this.zzx.zzat().zze().zza("Package name should be null when calling setConditionalUserProperty");
+        }
+        bundle2.remove("app_id");
+        Preconditions.checkNotNull(bundle2);
+        zzgh.zzb(bundle2, "app_id", String.class, null);
+        zzgh.zzb(bundle2, "origin", String.class, null);
+        zzgh.zzb(bundle2, "name", String.class, null);
+        zzgh.zzb(bundle2, "value", Object.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TRIGGER_EVENT_NAME, String.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TRIGGER_TIMEOUT, Long.class, 0L);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TIMED_OUT_EVENT_NAME, String.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TIMED_OUT_EVENT_PARAMS, Bundle.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TRIGGERED_EVENT_NAME, String.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TRIGGERED_EVENT_PARAMS, Bundle.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.TIME_TO_LIVE, Long.class, 0L);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.EXPIRED_EVENT_NAME, String.class, null);
+        zzgh.zzb(bundle2, AppMeasurementSdk.ConditionalUserProperty.EXPIRED_EVENT_PARAMS, Bundle.class, null);
+        Preconditions.checkNotEmpty(bundle2.getString("name"));
+        Preconditions.checkNotEmpty(bundle2.getString("origin"));
+        Preconditions.checkNotNull(bundle2.get("value"));
+        bundle2.putLong(AppMeasurementSdk.ConditionalUserProperty.CREATION_TIMESTAMP, j);
+        String string = bundle2.getString("name");
+        Object obj = bundle2.get("value");
+        if (this.zzx.zzl().zzo(string) != 0) {
+            this.zzx.zzat().zzb().zzb("Invalid conditional user property name", this.zzx.zzm().zze(string));
+            return;
+        }
+        if (this.zzx.zzl().zzJ(string, obj) != 0) {
+            this.zzx.zzat().zzb().zzc("Invalid conditional user property value", this.zzx.zzm().zze(string), obj);
+            return;
+        }
+        Object objZzK = this.zzx.zzl().zzK(string, obj);
+        if (objZzK == null) {
+            this.zzx.zzat().zzb().zzc("Unable to normalize conditional user property value", this.zzx.zzm().zze(string), obj);
+            return;
+        }
+        zzgh.zza(bundle2, objZzK);
+        long j2 = bundle2.getLong(AppMeasurementSdk.ConditionalUserProperty.TRIGGER_TIMEOUT);
+        if (!TextUtils.isEmpty(bundle2.getString(AppMeasurementSdk.ConditionalUserProperty.TRIGGER_EVENT_NAME))) {
+            this.zzx.zzc();
+            if (j2 > 15552000000L || j2 < 1) {
+                this.zzx.zzat().zzb().zzc("Invalid conditional user property timeout", this.zzx.zzm().zze(string), Long.valueOf(j2));
+                return;
+            }
+        }
+        long j3 = bundle2.getLong(AppMeasurementSdk.ConditionalUserProperty.TIME_TO_LIVE);
+        this.zzx.zzc();
+        if (j3 > 15552000000L || j3 < 1) {
+            this.zzx.zzat().zzb().zzc("Invalid conditional user property time to live", this.zzx.zzm().zze(string), Long.valueOf(j3));
+        } else {
+            this.zzx.zzau().zzh(new zzgx(this, bundle2));
+        }
+    }
+
+    public final void zzO(String str, String str2, Bundle bundle) {
+        long jCurrentTimeMillis = this.zzx.zzax().currentTimeMillis();
+        Preconditions.checkNotEmpty(str);
+        Bundle bundle2 = new Bundle();
+        bundle2.putString("name", str);
+        bundle2.putLong(AppMeasurementSdk.ConditionalUserProperty.CREATION_TIMESTAMP, jCurrentTimeMillis);
+        if (str2 != null) {
+            bundle2.putString(AppMeasurementSdk.ConditionalUserProperty.EXPIRED_EVENT_NAME, str2);
+            bundle2.putBundle(AppMeasurementSdk.ConditionalUserProperty.EXPIRED_EVENT_PARAMS, bundle);
+        }
+        this.zzx.zzau().zzh(new zzgy(this, bundle2));
+    }
+
+    public final ArrayList<Bundle> zzP(String str, String str2) {
+        if (this.zzx.zzau().zzd()) {
+            this.zzx.zzat().zzb().zza("Cannot get conditional user properties from analytics worker thread");
+            return new ArrayList<>(0);
+        }
+        this.zzx.zzas();
+        if (zzz.zza()) {
+            this.zzx.zzat().zzb().zza("Cannot get conditional user properties from main thread");
+            return new ArrayList<>(0);
+        }
+        AtomicReference atomicReference = new AtomicReference();
+        this.zzx.zzau().zzi(atomicReference, 5000L, "get conditional user properties", new zzha(this, atomicReference, null, str, str2));
+        List list = (List) atomicReference.get();
+        if (list != null) {
+            return zzkk.zzak(list);
+        }
+        this.zzx.zzat().zzb().zzb("Timed out waiting for get conditional user properties", null);
+        return new ArrayList<>();
+    }
+
+    public final Map<String, Object> zzQ(String str, String str2, boolean z) {
+        if (this.zzx.zzau().zzd()) {
+            this.zzx.zzat().zzb().zza("Cannot get user properties from analytics worker thread");
+            return Collections.emptyMap();
+        }
+        this.zzx.zzas();
+        if (zzz.zza()) {
+            this.zzx.zzat().zzb().zza("Cannot get user properties from main thread");
+            return Collections.emptyMap();
+        }
+        AtomicReference atomicReference = new AtomicReference();
+        this.zzx.zzau().zzi(atomicReference, 5000L, "get user properties", new zzhb(this, atomicReference, null, str, str2, z));
+        List<zzkg> list = (List) atomicReference.get();
+        if (list == null) {
+            this.zzx.zzat().zzb().zzb("Timed out waiting for handle get user properties, includeInternal", Boolean.valueOf(z));
+            return Collections.emptyMap();
+        }
+        ArrayMap arrayMap = new ArrayMap(list.size());
+        for (zzkg zzkgVar : list) {
+            Object objZza = zzkgVar.zza();
+            if (objZza != null) {
+                arrayMap.put(zzkgVar.zzb, objZza);
+            }
+        }
+        return arrayMap;
+    }
+
+    public final String zzR() {
+        zzhu zzhuVarZzl = this.zzx.zzx().zzl();
+        if (zzhuVarZzl != null) {
+            return zzhuVarZzl.zza;
+        }
+        return null;
+    }
+
+    public final String zzS() {
+        zzhu zzhuVarZzl = this.zzx.zzx().zzl();
+        if (zzhuVarZzl != null) {
+            return zzhuVarZzl.zzb;
+        }
+        return null;
+    }
+
+    public final String zzT() {
+        if (this.zzx.zzr() != null) {
+            return this.zzx.zzr();
+        }
+        try {
+            zznb.zzb();
+            return this.zzx.zzc().zzn(null, zzdw.zzaB) ? zzht.zzb(this.zzx.zzaw(), "google_app_id", this.zzx.zzv()) : zzht.zza(this.zzx.zzaw(), "google_app_id");
+        } catch (IllegalStateException e) {
+            this.zzx.zzat().zzb().zzb("getGoogleAppId failed with exception", e);
+            return null;
+        }
+    }
+
+    final /* synthetic */ void zzU(Bundle bundle) {
+        if (bundle == null) {
+            this.zzx.zzd().zzw.zzb(new Bundle());
+            return;
+        }
+        Bundle bundleZza = this.zzx.zzd().zzw.zza();
+        for (String str : bundle.keySet()) {
+            Object obj = bundle.get(str);
+            if (obj != null && !(obj instanceof String) && !(obj instanceof Long) && !(obj instanceof Double)) {
+                if (this.zzx.zzl().zzs(obj)) {
+                    this.zzx.zzl().zzM(this.zzn, null, 27, null, null, 0);
+                }
+                this.zzx.zzat().zzh().zzc("Invalid default event parameter type. Name, value", str, obj);
+            } else if (zzkk.zzR(str)) {
+                this.zzx.zzat().zzh().zzb("Invalid default event parameter name. Name", str);
+            } else if (obj == null) {
+                bundleZza.remove(str);
+            } else {
+                zzkk zzkkVarZzl = this.zzx.zzl();
+                this.zzx.zzc();
+                if (zzkkVarZzl.zzt("param", str, 100, obj)) {
+                    this.zzx.zzl().zzL(bundleZza, str, obj);
+                }
+            }
+        }
+        this.zzx.zzl();
+        int iZzc = this.zzx.zzc().zzc();
+        if (bundleZza.size() > iZzc) {
+            int i = 0;
+            for (String str2 : new TreeSet(bundleZza.keySet())) {
+                i++;
+                if (i > iZzc) {
+                    bundleZza.remove(str2);
+                }
+            }
+            this.zzx.zzl().zzM(this.zzn, null, 26, null, null, 0);
+            this.zzx.zzat().zzh().zza("Too many default event parameters set. Discarding beyond event parameter limit");
+        }
+        this.zzx.zzd().zzw.zzb(bundleZza);
+        this.zzx.zzy().zzA(bundleZza);
+    }
+
+    @Override // com.google.android.gms.measurement.internal.zzf
+    protected final boolean zze() {
+        return false;
+    }
+
+    public final void zzh() {
+        if (!(this.zzx.zzaw().getApplicationContext() instanceof Application) || this.zza == null) {
+            return;
+        }
+        ((Application) this.zzx.zzaw().getApplicationContext()).unregisterActivityLifecycleCallbacks(this.zza);
+    }
+
+    public final Boolean zzi() {
+        AtomicReference atomicReference = new AtomicReference();
+        return (Boolean) this.zzx.zzau().zzi(atomicReference, MsgHandler.HEART_BEAT_TIME, "boolean test flag value", new zzgz(this, atomicReference));
+    }
+
+    public final String zzj() {
+        AtomicReference atomicReference = new AtomicReference();
+        return (String) this.zzx.zzau().zzi(atomicReference, MsgHandler.HEART_BEAT_TIME, "String test flag value", new zzhd(this, atomicReference));
+    }
+
+    public final Long zzk() {
+        AtomicReference atomicReference = new AtomicReference();
+        return (Long) this.zzx.zzau().zzi(atomicReference, MsgHandler.HEART_BEAT_TIME, "long test flag value", new zzhe(this, atomicReference));
+    }
+
+    public final Integer zzl() {
+        AtomicReference atomicReference = new AtomicReference();
+        return (Integer) this.zzx.zzau().zzi(atomicReference, MsgHandler.HEART_BEAT_TIME, "int test flag value", new zzhf(this, atomicReference));
+    }
+
+    public final Double zzm() {
+        AtomicReference atomicReference = new AtomicReference();
+        return (Double) this.zzx.zzau().zzi(atomicReference, MsgHandler.HEART_BEAT_TIME, "double test flag value", new zzhg(this, atomicReference));
+    }
+
+    public final void zzn(Boolean bool) {
+        zzb();
+        this.zzx.zzau().zzh(new zzhh(this, bool));
+    }
+
+    public final void zzo(Bundle bundle, int i, long j) {
+        zzlc.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzaw)) {
+            zzb();
+            String strZza = zzaf.zza(bundle);
+            if (strZza != null) {
+                this.zzx.zzat().zzh().zzb("Ignoring invalid consent setting", strZza);
+                this.zzx.zzat().zzh().zza("Valid consent values are 'granted', 'denied'");
+            }
+            zzq(zzaf.zzb(bundle), i, j);
+        }
+    }
+
+    public final void zzq(zzaf zzafVar, int i, long j) {
+        int i2;
+        boolean z;
+        boolean zZzi;
+        boolean z2;
+        int i3;
+        zzlc.zzb();
+        if (this.zzx.zzc().zzn(null, zzdw.zzaw)) {
+            zzb();
+            if (this.zzx.zzc().zzn(null, zzdw.zzax) && i == 20) {
+                i2 = 20;
+            } else {
+                if (zzafVar.zze() == null && zzafVar.zzg() == null) {
+                    this.zzx.zzat().zzh().zza("Discarding empty consent settings");
+                    return;
+                }
+                i2 = i;
+            }
+            synchronized (this.zzh) {
+                z = false;
+                if (zzaf.zzm(i2, this.zzj)) {
+                    zZzi = zzafVar.zzi(this.zzi);
+                    if (zzafVar.zzh() && !this.zzi.zzh()) {
+                        z = true;
+                    }
+                    zzafVar = zzafVar.zzl(this.zzi);
+                    this.zzi = zzafVar;
+                    this.zzj = i2;
+                    z2 = z;
+                    z = true;
+                } else {
+                    zZzi = false;
+                    z2 = false;
+                }
+            }
+            if (!z) {
+                this.zzx.zzat().zzi().zzb("Ignoring lower-priority consent settings, proposed settings", zzafVar);
+                return;
+            }
+            long andIncrement = this.zzk.getAndIncrement();
+            if (zZzi) {
+                this.zzg.set(null);
+                this.zzx.zzau().zzj(new zzhi(this, zzafVar, j, i2, andIncrement, z2));
+                return;
+            }
+            if (this.zzx.zzc().zzn(null, zzdw.zzax)) {
+                if (i2 == 40) {
+                    i3 = i2;
+                } else if (i2 == 20) {
+                    i3 = 20;
+                }
+                this.zzx.zzau().zzj(new zzhj(this, zzafVar, i3, andIncrement, z2));
+                return;
+            }
+            this.zzx.zzau().zzh(new zzhk(this, zzafVar, i2, andIncrement, z2));
+        }
+    }
+
+    final void zzr(zzaf zzafVar) {
+        zzg();
+        boolean z = (zzafVar.zzh() && zzafVar.zzf()) || this.zzx.zzy().zzH();
+        if (z != this.zzx.zzI()) {
+            this.zzx.zzH(z);
+            zzex zzexVarZzd = this.zzx.zzd();
+            zzlc.zzb();
+            Boolean boolValueOf = null;
+            if (zzexVarZzd.zzx.zzc().zzn(null, zzdw.zzaw)) {
+                zzfl zzflVar = zzexVarZzd.zzx;
+                zzexVarZzd.zzg();
+                if (zzexVarZzd.zzd().contains("measurement_enabled_from_api")) {
+                    boolValueOf = Boolean.valueOf(zzexVarZzd.zzd().getBoolean("measurement_enabled_from_api", true));
+                }
+            }
+            if (!z || boolValueOf == null || boolValueOf.booleanValue()) {
+                zzY(Boolean.valueOf(z), false);
+            }
+        }
+    }
+
+    public final void zzs(String str, String str2, Bundle bundle) {
+        zzv(str, str2, bundle, true, true, this.zzx.zzax().currentTimeMillis());
+    }
+
+    final void zzt(String str, String str2, long j, Bundle bundle) {
+        zzg();
+        zzu(str, str2, j, bundle, true, this.zzd == null || zzkk.zzR(str2), false, null);
+    }
+
+    protected final void zzu(String str, String str2, long j, Bundle bundle, boolean z, boolean z2, boolean z3, String str3) {
+        boolean z4;
+        String str4;
+        String str5;
+        Bundle[] bundleArr;
+        Preconditions.checkNotEmpty(str);
+        Preconditions.checkNotNull(bundle);
+        zzg();
+        zzb();
+        if (!this.zzx.zzF()) {
+            this.zzx.zzat().zzj().zza("Event not sent since app measurement is disabled");
+            return;
+        }
+        List<String> listZzo = this.zzx.zzA().zzo();
+        if (listZzo != null && !listZzo.contains(str2)) {
+            this.zzx.zzat().zzj().zzc("Dropping non-safelisted event. event name, origin", str2, str);
+            return;
+        }
+        if (!this.zzf) {
+            this.zzf = true;
+            try {
+                try {
+                    (!this.zzx.zzu() ? Class.forName("com.google.android.gms.tagmanager.TagManagerService", true, this.zzx.zzaw().getClassLoader()) : Class.forName("com.google.android.gms.tagmanager.TagManagerService")).getDeclaredMethod("initialize", Context.class).invoke(null, this.zzx.zzaw());
+                } catch (Exception e) {
+                    this.zzx.zzat().zze().zzb("Failed to invoke Tag Manager's initialize() method", e);
+                }
+            } catch (ClassNotFoundException unused) {
+                this.zzx.zzat().zzi().zza("Tag Manager is not found and thus will not be used");
+            }
+        }
+        if (this.zzx.zzc().zzn(null, zzdw.zzac) && Constants.ScionAnalytics.EVENT_FIREBASE_CAMPAIGN.equals(str2) && bundle.containsKey("gclid")) {
+            this.zzx.zzas();
+            zzB(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, "_lgclid", bundle.getString("gclid"), this.zzx.zzax().currentTimeMillis());
+        }
+        this.zzx.zzas();
+        if (z && zzkk.zzY(str2)) {
+            this.zzx.zzl().zzH(bundle, this.zzx.zzd().zzw.zza());
+        }
+        if (z3) {
+            this.zzx.zzas();
+            if (!"_iap".equals(str2)) {
+                zzkk zzkkVarZzl = this.zzx.zzl();
+                int i = 2;
+                if (zzkkVarZzl.zzj(NotificationCompat.CATEGORY_EVENT, str2)) {
+                    if (zzkkVarZzl.zzl(NotificationCompat.CATEGORY_EVENT, zzgi.zza, zzgi.zzb, str2)) {
+                        zzkkVarZzl.zzx.zzc();
+                        if (zzkkVarZzl.zzm(NotificationCompat.CATEGORY_EVENT, 40, str2)) {
+                            i = 0;
+                        }
+                    } else {
+                        i = 13;
+                    }
+                }
+                if (i != 0) {
+                    this.zzx.zzat().zzd().zzb("Invalid public event name. Event will not be logged (FE)", this.zzx.zzm().zzc(str2));
+                    zzkk zzkkVarZzl2 = this.zzx.zzl();
+                    this.zzx.zzc();
+                    this.zzx.zzl().zzM(this.zzn, null, i, "_ev", zzkkVarZzl2.zzC(str2, 40, true), str2 != null ? str2.length() : 0);
+                    return;
+                }
+            }
+        }
+        this.zzx.zzas();
+        zzhu zzhuVarZzh = this.zzx.zzx().zzh(false);
+        if (zzhuVarZzh != null && !bundle.containsKey("_sc")) {
+            zzhuVarZzh.zzd = true;
+        }
+        zzib.zzm(zzhuVarZzh, bundle, z && z3);
+        boolean zEquals = "am".equals(str);
+        boolean zZzR = zzkk.zzR(str2);
+        if (!z || this.zzd == null || zZzR) {
+            z4 = zEquals;
+        } else {
+            if (!zEquals) {
+                this.zzx.zzat().zzj().zzc("Passing event to registered event handler (FE)", this.zzx.zzm().zzc(str2), this.zzx.zzm().zzf(bundle));
+                Preconditions.checkNotNull(this.zzd);
+                this.zzd.interceptEvent(str, str2, bundle, j);
+                return;
+            }
+            z4 = true;
+        }
+        if (this.zzx.zzL()) {
+            int iZzn = this.zzx.zzl().zzn(str2);
+            if (iZzn != 0) {
+                this.zzx.zzat().zzd().zzb("Invalid event name. Event will not be logged (FE)", this.zzx.zzm().zzc(str2));
+                zzkk zzkkVarZzl3 = this.zzx.zzl();
+                this.zzx.zzc();
+                this.zzx.zzl().zzM(this.zzn, str3, iZzn, "_ev", zzkkVarZzl3.zzC(str2, 40, true), str2 != null ? str2.length() : 0);
+                return;
+            }
+            String str6 = "_o";
+            Bundle bundleZzF = this.zzx.zzl().zzF(str3, str2, bundle, CollectionUtils.listOf((Object[]) new String[]{"_o", "_sn", "_sc", "_si"}), z3);
+            Preconditions.checkNotNull(bundleZzF);
+            if (bundleZzF.containsKey("_sc") && bundleZzF.containsKey("_si")) {
+                String string = bundleZzF.getString("_sn");
+                String string2 = bundleZzF.getString("_sc");
+                long j2 = bundleZzF.getLong("_si");
+                Long.valueOf(j2).getClass();
+                new zzhu(string, string2, j2);
+            }
+            this.zzx.zzas();
+            if (this.zzx.zzx().zzh(false) == null || !"_ae".equals(str2)) {
+                str4 = "_ae";
+            } else {
+                zzjo zzjoVar = this.zzx.zzh().zzb;
+                long jElapsedRealtime = zzjoVar.zzc.zzx.zzax().elapsedRealtime();
+                str4 = "_ae";
+                long j3 = jElapsedRealtime - zzjoVar.zzb;
+                zzjoVar.zzb = jElapsedRealtime;
+                if (j3 > 0) {
+                    this.zzx.zzl().zzac(bundleZzF, j3);
+                }
+            }
+            zzll.zzb();
+            if (!this.zzx.zzc().zzn(null, zzdw.zzan)) {
+                str5 = str4;
+            } else if (DebugKt.DEBUG_PROPERTY_VALUE_AUTO.equals(str) || !"_ssr".equals(str2)) {
+                str5 = str4;
+                if (str5.equals(str2)) {
+                    String strZza = this.zzx.zzl().zzx.zzd().zzt.zza();
+                    if (!TextUtils.isEmpty(strZza)) {
+                        bundleZzF.putString("_ffr", strZza);
+                    }
+                }
+            } else {
+                zzkk zzkkVarZzl4 = this.zzx.zzl();
+                String string3 = bundleZzF.getString("_ffr");
+                if (Strings.isEmptyOrWhitespace(string3)) {
+                    string3 = null;
+                } else if (string3 != null) {
+                    string3 = string3.trim();
+                }
+                if (zzkk.zzS(string3, zzkkVarZzl4.zzx.zzd().zzt.zza())) {
+                    zzkkVarZzl4.zzx.zzat().zzj().zza("Not logging duplicate session_start_with_rollout event");
+                    return;
+                } else {
+                    zzkkVarZzl4.zzx.zzd().zzt.zzb(string3);
+                    str5 = str4;
+                }
+            }
+            ArrayList arrayList = new ArrayList();
+            arrayList.add(bundleZzF);
+            this.zzx.zzl().zzf().nextLong();
+            if (this.zzx.zzd().zzo.zza() > 0 && this.zzx.zzd().zzl(j) && this.zzx.zzd().zzq.zza()) {
+                this.zzx.zzat().zzk().zza("Current session is expired, remove the session number, ID, and engagement time");
+                zzB(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, "_sid", null, this.zzx.zzax().currentTimeMillis());
+                zzB(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, "_sno", null, this.zzx.zzax().currentTimeMillis());
+                zzB(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, "_se", null, this.zzx.zzax().currentTimeMillis());
+            }
+            if (bundleZzF.getLong(FirebaseAnalytics.Param.EXTEND_SESSION, 0L) == 1) {
+                this.zzx.zzat().zzk().zza("EXTEND_SESSION param attached: initiate a new session or extend the current active session");
+                this.zzx.zzh().zza.zzb(j, true);
+            }
+            ArrayList arrayList2 = new ArrayList(bundleZzF.keySet());
+            Collections.sort(arrayList2);
+            int size = arrayList2.size();
+            for (int i2 = 0; i2 < size; i2++) {
+                String str7 = (String) arrayList2.get(i2);
+                if (str7 != null) {
+                    this.zzx.zzl();
+                    Object obj = bundleZzF.get(str7);
+                    if (obj instanceof Bundle) {
+                        bundleArr = new Bundle[]{(Bundle) obj};
+                    } else if (obj instanceof Parcelable[]) {
+                        Parcelable[] parcelableArr = (Parcelable[]) obj;
+                        bundleArr = (Bundle[]) Arrays.copyOf(parcelableArr, parcelableArr.length, Bundle[].class);
+                    } else if (obj instanceof ArrayList) {
+                        ArrayList arrayList3 = (ArrayList) obj;
+                        bundleArr = (Bundle[]) arrayList3.toArray(new Bundle[arrayList3.size()]);
+                    } else {
+                        bundleArr = null;
+                    }
+                    if (bundleArr != null) {
+                        bundleZzF.putParcelableArray(str7, bundleArr);
+                    }
+                }
+            }
+            int i3 = 0;
+            while (i3 < arrayList.size()) {
+                ArrayList arrayList4 = arrayList;
+                Bundle bundleZzU = (Bundle) arrayList4.get(i3);
+                String str8 = i3 != 0 ? "_ep" : str2;
+                bundleZzU.putString(str6, str);
+                if (z2) {
+                    bundleZzU = this.zzx.zzl().zzU(bundleZzU);
+                }
+                Bundle bundle2 = bundleZzU;
+                String str9 = str6;
+                this.zzx.zzy().zzl(new zzas(str8, new zzaq(bundle2), str, j), str3);
+                if (!z4) {
+                    Iterator<zzgm> it = this.zze.iterator();
+                    while (it.hasNext()) {
+                        it.next().onEvent(str, str2, new Bundle(bundle2), j);
+                    }
+                }
+                i3++;
+                str6 = str9;
+                arrayList = arrayList4;
+            }
+            this.zzx.zzas();
+            if (this.zzx.zzx().zzh(false) == null || !str5.equals(str2)) {
+                return;
+            }
+            this.zzx.zzh().zzb.zzd(true, true, this.zzx.zzax().elapsedRealtime());
+        }
+    }
+
+    public final void zzv(String str, String str2, Bundle bundle, boolean z, boolean z2, long j) {
+        String str3 = str == null ? "app" : str;
+        Bundle bundle2 = bundle == null ? new Bundle() : bundle;
+        if (this.zzx.zzc().zzn(null, zzdw.zzat) && zzkk.zzS(str2, FirebaseAnalytics.Event.SCREEN_VIEW)) {
+            this.zzx.zzx().zzj(bundle2, j);
+            return;
+        }
+        zzx(str3, str2, j, bundle2, z2, !z2 || this.zzd == null || zzkk.zzR(str2), !z, null);
+    }
+
+    protected final void zzx(String str, String str2, long j, Bundle bundle, boolean z, boolean z2, boolean z3, String str3) {
+        Bundle bundle2 = new Bundle(bundle);
+        for (String str4 : bundle2.keySet()) {
+            Object obj = bundle2.get(str4);
+            if (obj instanceof Bundle) {
+                bundle2.putBundle(str4, new Bundle((Bundle) obj));
+            } else {
+                int i = 0;
+                if (obj instanceof Parcelable[]) {
+                    Parcelable[] parcelableArr = (Parcelable[]) obj;
+                    while (i < parcelableArr.length) {
+                        Parcelable parcelable = parcelableArr[i];
+                        if (parcelable instanceof Bundle) {
+                            parcelableArr[i] = new Bundle((Bundle) parcelable);
+                        }
+                        i++;
+                    }
+                } else if (obj instanceof List) {
+                    List list = (List) obj;
+                    while (i < list.size()) {
+                        Object obj2 = list.get(i);
+                        if (obj2 instanceof Bundle) {
+                            list.set(i, new Bundle((Bundle) obj2));
+                        }
+                        i++;
+                    }
+                }
+            }
+        }
+        this.zzx.zzau().zzh(new zzgt(this, str, str2, j, bundle2, z, z2, z3, str3));
+    }
+
+    public final void zzy(String str, String str2, Object obj, boolean z) {
+        zzz(DebugKt.DEBUG_PROPERTY_VALUE_AUTO, str2, obj, true, this.zzx.zzax().currentTimeMillis());
+    }
+
+    /* JADX WARN: Code duplicated, block: B:12:0x002e  */
+    /* JADX WARN: Code duplicated, block: B:22:0x004c  */
+    /* JADX WARN: Code duplicated, block: B:24:0x005d  */
+    /* JADX WARN: Code duplicated, block: B:27:0x0072 A[DONT_INVERT] */
+    /* JADX WARN: Code duplicated, block: B:28:0x0074  */
+    /* JADX WARN: Code duplicated, block: B:30:0x0080  */
+    /* JADX WARN: Code duplicated, block: B:34:0x0097  */
+    /* JADX WARN: Code duplicated, block: B:37:0x00af  */
+    /* JADX WARN: Code duplicated, block: B:39:0x00bb  */
+    /* JADX WARN: Code duplicated, block: B:41:0x00c5  */
+    /* JADX WARN: Code duplicated, block: B:43:? A[RETURN, SYNTHETIC] */
+    public final void zzz(String str, String str2, Object obj, boolean z, long j) {
+        int i;
+        int iZzo;
+        int iZzJ;
+        Object objZzK;
+        String str3 = str == null ? "app" : str;
+        if (!z) {
+            zzkk zzkkVarZzl = this.zzx.zzl();
+            if (!zzkkVarZzl.zzj("user property", str2)) {
+                i = 6;
+            } else if (zzkkVarZzl.zzl("user property", zzgk.zza, null, str2)) {
+                zzkkVarZzl.zzx.zzc();
+                if (zzkkVarZzl.zzm("user property", 24, str2)) {
+                    i = 0;
+                } else {
+                    i = 6;
+                }
+            } else {
+                iZzo = 15;
+            }
+            if (i != 0) {
+                zzkk zzkkVarZzl2 = this.zzx.zzl();
+                this.zzx.zzc();
+                this.zzx.zzl().zzM(this.zzn, null, i, "_ev", zzkkVarZzl2.zzC(str2, 24, true), str2 != null ? str2.length() : 0);
+            } else {
+                if (obj != null) {
+                    zzA(str3, str2, j, null);
+                    return;
+                }
+                iZzJ = this.zzx.zzl().zzJ(str2, obj);
+                if (iZzJ != 0) {
+                    zzkk zzkkVarZzl3 = this.zzx.zzl();
+                    this.zzx.zzc();
+                    this.zzx.zzl().zzM(this.zzn, null, iZzJ, "_ev", zzkkVarZzl3.zzC(str2, 24, true), (!(obj instanceof String) || (obj instanceof CharSequence)) ? String.valueOf(obj).length() : 0);
+                } else {
+                    objZzK = this.zzx.zzl().zzK(str2, obj);
+                    if (objZzK != null) {
+                        zzA(str3, str2, j, objZzK);
+                    }
+                }
+            }
+        }
+        iZzo = this.zzx.zzl().zzo(str2);
+        i = iZzo;
+        if (i != 0) {
+            zzkk zzkkVarZzl4 = this.zzx.zzl();
+            this.zzx.zzc();
+            this.zzx.zzl().zzM(this.zzn, null, i, "_ev", zzkkVarZzl4.zzC(str2, 24, true), str2 != null ? str2.length() : 0);
+        } else {
+            if (obj != null) {
+                zzA(str3, str2, j, null);
+                return;
+            }
+            iZzJ = this.zzx.zzl().zzJ(str2, obj);
+            if (iZzJ != 0) {
+                zzkk zzkkVarZzl5 = this.zzx.zzl();
+                this.zzx.zzc();
+                this.zzx.zzl().zzM(this.zzn, null, iZzJ, "_ev", zzkkVarZzl5.zzC(str2, 24, true), (!(obj instanceof String) || (obj instanceof CharSequence)) ? String.valueOf(obj).length() : 0);
+            } else {
+                objZzK = this.zzx.zzl().zzK(str2, obj);
+                if (objZzK != null) {
+                    zzA(str3, str2, j, objZzK);
+                }
+            }
+        }
+    }
+}
